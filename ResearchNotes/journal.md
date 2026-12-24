@@ -13,6 +13,19 @@
 Lean tactics construct proof terms, which are
 independently checked by the Lean kernel.
 
-## Next
-Study propositional logic, conjunction,
-disjunction, negation, and quantifiers.
+## Conjunction and Data Structure
+
+Conjunction behaves like a pair:
+
+- Constructing `P ∧ Q` requires proofs of both `P` and `Q`.
+- Eliminating `P ∧ Q` lets us extract either proof:
+  - `.1` extracts `P`.
+  - `.2` extracts `Q`.
+
+```lean
+theorem and_commutativity (P Q : Prop) :
+    P ∧ Q → Q ∧ P := by
+  intro h
+  constructor
+  · exact h.2
+  · exact h.1
