@@ -1,4 +1,4 @@
-# Lean Day 1 Notes
+# Lean Learning Notes
 
 ## Module and Imports
 
@@ -22,6 +22,12 @@
 - `intro hp` introduces the assumption on the left side of an implication and names it `hp`.
 - `apply h` works backward from a goal by using a hypothesis or theorem ending in the goal.
 - `exact h` finishes the current goal when `h` is already a proof of it.
+- `constructor` splits an `And` goal into its separate component goals.
+- `left` chooses the left alternative of an `Or` goal.
+- `right` chooses the right alternative of an `Or` goal.
+- `cases h` examines an existing proof and handles each possible case.
+- `inl hP` and `inr hQ` name the left and right cases of an `Or` proof in a `cases` pattern.
+- `use value` supplies a witness for an `Exists` goal.
 
 ## Examples
 
@@ -61,6 +67,168 @@ theorem implication_transitivity
 ```
 
 This proves transitivity of implication: if `P → Q` and `Q → R`, then `P → R`.
+
+## Negation
+
+In Lean, negation is defined through implication:
+
+```text
+¬ P = P → False
+```
+
+Thus, a proof of `¬ P` is a function that turns any proof of `P` into `False`, a contradiction.
+
+```lean
+theorem not_example (P : Prop)
+    (h : ¬ P) (hp : P) : False := by
+  exact h hp
+```
+
+Here, `h hp` applies `h : P → False` to `hp : P` to produce `False`.
+
+## The `intro` Tactic
+
+`intro` introduces assumptions or arbitrary values based on the goal:
+
+- For `P → Q`, `intro hP` introduces `hP : P`.
+- For `∀ n : Nat, ...`, `intro n` introduces an arbitrary natural number.
+- The name after `intro` is chosen by the user.
+
+```lean
+theorem intro_implication (P Q : Prop) : P → Q → P := by
+  intro hP
+  intro hQ
+  exact hP
+
+theorem forall_example : ∀ n : Nat, n + 0 = n := by
+  intro n
+  simp
+```
+
+For a goal such as `∀ n : Nat, P n → P n`, Lean distinguishes values and proofs:
+
+- `n : Nat` is a natural-number value.
+- `P n` is a proposition about `n`.
+- `h : P n` is a proof of that proposition.
+
+```lean
+theorem intro_exercise (P : Nat → Prop) :
+    ∀ n : Nat, P n → P n := by
+  intro n
+  intro h
+  exact h
+```
+
+## Universal and Existential Quantifiers
+
+`∀ n : Nat, P n` means that `P n` holds for every natural number. Prove it by introducing an arbitrary `n` with `intro n`.
+
+```lean
+theorem forall_example2 : ∀ n : Nat, n + 0 = n := by
+  intro n
+  exact Nat.add_zero n
+
+theorem forall_example3 : ∀ n : Nat, 0 + n = n := by
+  intro n
+  exact Nat.zero_add n
+```
+
+`∃ n : Nat, P n` means that at least one natural number satisfies `P n`. Prove it by choosing a witness with `use`.
+
+```lean
+theorem exists_example : ∃ n : Nat, n > 5 := by
+  use 6
+  omega
+
+theorem exists_example2 : ∃ n : Nat, n > 100 := by
+  use 101
+  omega
+```
+
+The existential witness can also be followed by `norm_num` when the remaining goal is a concrete numeric fact:
+
+```lean
+theorem exists_example3 : ∃ n : Nat, n > 100 := by
+  use 101
+  norm_num
+```
+
+- `omega` solves linear arithmetic goals involving variables, equations, and inequalities.
+- `norm_num` proves concrete numeric expressions and facts.
+- A universal statement is proved by handling an arbitrary value.
+- An existential statement is proved by supplying a particular witness.
+
+## Propositions and Proofs
+
+- `P` represents a proposition: a mathematical statement that can be proved.
+- `hP : P` represents a hypothesis or proof that `P` is true.
+- Lean constructs proofs rather than evaluating propositions like Boolean values.
+
+## Logical AND
+
+`P ∧ Q` means both `P` and `Q` must be proved.
+
+```lean
+theorem and_intro (P Q : Prop) (hP : P) (hQ : Q) : P ∧ Q := by
+  constructor
+  · exact hP
+  · exact hQ
+```
+
+`constructor` creates one subgoal for `P` and one for `Q`. The subgoal order follows the order in the conclusion:
+
+```lean
+theorem reverse_and_intro (P Q : Prop) (hP : P) (hQ : Q) : Q ∧ P := by
+  constructor
+  · exact hQ
+  · exact hP
+```
+
+From an existing `h : P ∧ Q`, extract its components with `.1` and `.2`:
+
+```lean
+theorem and_left (P Q : Prop) (h : P ∧ Q) : P := h.1
+
+theorem and_right (P Q : Prop) (h : P ∧ Q) : Q := h.2
+```
+
+## Logical OR
+
+`P ∨ Q` means at least one of `P` or `Q` must be proved. It is false only when both alternatives are false.
+
+Use `left` to select the left alternative:
+
+```lean
+theorem or_left (P Q : Prop) (hP : P) : P ∨ Q := by
+  left
+  exact hP
+```
+
+Use `right` to select the right alternative:
+
+```lean
+theorem or_right (P Q : Prop) (hQ : Q) : P ∨ Q := by
+  right
+  exact hQ
+```
+
+If both proofs are available, either alternative may be chosen. If an existing `h : P ∨ Q` is uncertain, use `cases h` to handle both possibilities:
+
+```lean
+theorem reverse_or (P Q : Prop) (h : P ∨ Q) : Q ∨ P := by
+  cases h with
+  | inl hP =>
+      right
+      exact hP
+  | inr hQ =>
+      left
+      exact hQ
+```
+
+- `inl hP` is the case where `hP : P`.
+- `inr hQ` is the case where `hQ : Q`.
+- In the `P ∨ Q` goal, `left` proves `P` and `right` proves `Q`.
+- In the `Q ∨ P` goal, `left` proves `Q` and `right` proves `P`.
 
 ## Equality and Rewriting
 
