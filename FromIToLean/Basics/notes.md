@@ -22,6 +22,7 @@
 - `intro hp` introduces the assumption on the left side of an implication and names it `hp`.
 - `apply h` works backward from a goal by using a hypothesis or theorem ending in the goal.
 - `exact h` finishes the current goal when `h` is already a proof of it.
+- Function application such as `hP hp` applies a proof-producing function to its required proof argument.
 - `constructor` splits an `And` goal into its separate component goals.
 - `left` chooses the left alternative of an `Or` goal.
 - `right` chooses the right alternative of an `Or` goal.
@@ -68,6 +69,8 @@ theorem implication_transitivity
 
 This proves transitivity of implication: if `P → Q` and `Q → R`, then `P → R`.
 
+An implication can be viewed as a function between proofs: `h1 : P → Q` takes a proof `hp : P` and returns a proof `h1 hp : Q`. Function application can compose such proof transformations.
+
 ## Negation
 
 In Lean, negation is defined through implication:
@@ -85,6 +88,20 @@ theorem not_example (P : Prop)
 ```
 
 Here, `h hp` applies `h : P → False` to `hp : P` to produce `False`.
+
+For example, if `P` implies both `Q` and `¬ Q`, assuming `P` leads to a contradiction. Therefore `P` must be false:
+
+```lean
+theorem final_challenge (P Q : Prop)
+    (h1 : P → Q) (h2 : P → ¬ Q) : ¬ P := by
+  intro hp
+  apply h2 hp
+  exact h1 hp
+```
+
+After `intro hp`, the goal is `False`. Applying `h2 hp : ¬ Q` turns that into the goal `Q`, which `h1 hp` proves. The same contradiction can be written directly as `(h2 hp) (h1 hp) : False`.
+
+`exact proof` supplies a complete proof of the current goal. `apply f` works backward from the goal and creates subgoals for the inputs needed by `f`; direct application such as `f argument` constructs the result by supplying an argument explicitly.
 
 ## The `intro` Tactic
 
